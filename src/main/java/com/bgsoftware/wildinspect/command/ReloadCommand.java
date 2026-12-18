@@ -27,7 +27,15 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             new Thread(() -> {
                 SettingsHandler.reload();
                 Locale.reload();
-                plugin.getCoreProtect().refreshProvider();
+
+                try {
+                    plugin.getCoreProtect().refreshProvider();
+                } catch (Exception error) {
+                    error.printStackTrace();
+                    sender.sendMessage(ChatColor.RED + error.getMessage());
+                    return;
+                }
+
                 Locale.RELOAD_SUCCESS.send(sender);
             }).start();
             return false;

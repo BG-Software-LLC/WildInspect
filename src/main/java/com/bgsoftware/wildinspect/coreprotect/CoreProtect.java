@@ -218,11 +218,16 @@ public final class CoreProtect {
     }
 
     private static CoreProtectProvider loadCoreProtectProvider() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("CoreProtect"))
+            throw new RuntimeException("CoreProtect is disabled, check the console for its errors.");
+
         String[] fullVersion = Bukkit.getPluginManager().getPlugin("CoreProtect")
                 .getDescription().getVersion().split("\\.");
         String version = fullVersion[0];
         if (version.equals("2"))
             version = fullVersion[1];
+
+        Throwable hookError = null;
 
         try {
             CoreProtectVersion coreProtectVersion = CoreProtectVersion.valueOf("CORE_PROTECT_" + version);
@@ -232,12 +237,16 @@ public final class CoreProtect {
                     Class<?> coreProtectProviderClass = Class.forName(
                             "com.bgsoftware.wildinspect.coreprotect.CoreProtect" + supportedVersion);
                     return (CoreProtectProvider) coreProtectProviderClass.newInstance();
-                } catch (Throwable ignored) {
+                } catch (Throwable error) {
+                    hookError = error;
                 }
             }
 
         } catch (Throwable ignored) {
         }
+
+        if (hookError != null)
+            throw new RuntimeException("Failed to load the hook for CoreProtect " + version, hookError);
 
         throw new RuntimeException("CoreProtect version is not supported: " + version);
     }
