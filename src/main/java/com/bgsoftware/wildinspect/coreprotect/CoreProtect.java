@@ -161,9 +161,12 @@ public final class CoreProtect {
                     }
                     case FOOTER: {
                         FooterResultLine footerResultLine = (FooterResultLine) line;
+                        int pagesAmount = Math.min(maxPage - 1, plugin.getSettings().historyLimitPage);
+                        if (pagesAmount > 1 && page < maxPage)
+                            hasAnyData = true;
+
                         message.append("\n").append(Locale.INSPECT_DATA_FOOTER.getMessage(
-                                Math.max(footerResultLine.getPage(), 1),
-                                Math.min(maxPage - 1, plugin.getSettings().historyLimitPage)));
+                                Math.max(footerResultLine.getPage(), 1), pagesAmount));
                         break;
                     }
                 }
@@ -198,14 +201,16 @@ public final class CoreProtect {
             boolean hasAnyData = false;
 
             for (LookupResultLine line : resultLines) {
-                if (line.getType() == LookupResultLine.Type.DATA) {
+                if (line.getType() == LookupResultLine.Type.HEADER) {
+                    // Only pages with rows have a header, even when none of the rows can be parsed.
+                    hasAnyData = true;
+                } else if (line.getType() == LookupResultLine.Type.DATA) {
                     DataResultLine dataResultLine = (DataResultLine) line;
                     long days = TimeUnit.MILLISECONDS.toDays(
                             System.currentTimeMillis() - dataResultLine.getDate().getTime());
-                    if (plugin.getSettings().historyLimitDate >= days) {
-                        hasAnyData = true;
+                    hasAnyData = plugin.getSettings().historyLimitDate >= days;
+                    if (hasAnyData)
                         break;
-                    }
                 }
             }
 
