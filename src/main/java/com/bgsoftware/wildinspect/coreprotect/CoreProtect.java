@@ -22,9 +22,16 @@ import java.sql.Statement;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 public final class CoreProtect {
+
+    private static final long CONNECTION_TIMEOUT = 5000;
+
+    private final Map<UUID, Long> waitingLookups = new ConcurrentHashMap<>();
 
     private final WildInspectPlugin plugin;
     private CoreProtectProvider coreProtectProvider;
@@ -73,18 +80,30 @@ public final class CoreProtect {
         List<String> operators = new ArrayList<>();
         Bukkit.getServer().getOperators().forEach(operator -> operators.add(operator.getName()));
 
+        long startTime = System.currentTimeMillis();
+
         Scheduler.runTaskAsync(() ->
-                performDatabaseLookup(type, player, block, blockState, page, operators));
+                performDatabaseLookup(type, player, block, blockState, page, operators, startTime));
     }
 
     private void performDatabaseLookup(LookupType type, Player player, Block block, BlockState blockState, int page,
-                                       List<String> ignoredPlayers) {
+                                       List<String> ignoredPlayers, long startTime) {
         try (Connection connection = this.coreProtectProvider.getConnection()) {
             if (connection == null) {
-                Scheduler.runTaskAsync(() ->
-                        performDatabaseLookup(type, player, block, blockState, page, ignoredPlayers), 5L);
+                // Only one lookup of a player can wait for a connection.
+                Long waitingLookup = waitingLookups.putIfAbsent(player.getUniqueId(), startTime);
+                if ((waitingLookup == null || waitingLookup == startTime) &&
+                        System.currentTimeMillis() - startTime < CONNECTION_TIMEOUT) {
+                    Scheduler.runTaskAsync(() -> performDatabaseLookup(
+                            type, player, block, blockState, page, ignoredPlayers, startTime), 20L);
+                } else {
+                    waitingLookups.remove(player.getUniqueId(), startTime);
+                    Locale.DATABASE_BUSY.send(player);
+                }
                 return;
             }
+
+            waitingLookups.remove(player.getUniqueId(), startTime);
 
             List<LookupResultLine> resultLines;
             int maxPage;

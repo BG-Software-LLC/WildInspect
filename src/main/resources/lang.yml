@@ -24,6 +24,9 @@ INSPECT_DATA_FOOTER: |-
   &f-----
   &fPage {0}/{1}. View older data by typing "&3/f inspect <page>&f".
 
+# Called when CoreProtect's database cannot be accessed, for example during a purge.
+DATABASE_BUSY: '&3WildInspect &f- The database is busy. Please try again later.'
+
 # Called when using the inspect command and lacking the permission.
 NO_PERMISSION: '&fUnknown command. Type "/help" for help.'
 
