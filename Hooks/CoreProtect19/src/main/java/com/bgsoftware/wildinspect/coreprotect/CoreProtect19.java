@@ -28,7 +28,8 @@ public class CoreProtect19 implements CoreProtectProvider {
 
     private static final String COREPROTECT_COLOR = ChatColor.translateAlternateColorCodes('&', "&x&3&1&b&0&e&8");
 
-    private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z");
+    private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT = ThreadLocal.withInitial(
+            () -> new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z"));
 
     private static final Pattern NO_DATA_PATTERN = Pattern.compile(
             ChatColor.WHITE + "No (.*?) found for (.*?)\\.");
@@ -86,7 +87,7 @@ public class CoreProtect19 implements CoreProtectProvider {
                 parsedResults.add(new HeaderResultLine(x, y, z));
             } else if ((matcher = DATA_PATTERN.matcher(line)).find()) {
                 try {
-                    parsedResults.add(new DataResultLine(DATE_FORMAT.parse(matcher.group(1)), matcher.group(2),
+                    parsedResults.add(new DataResultLine(DATE_FORMAT.get().parse(matcher.group(1)), matcher.group(2),
                             matcher.group(3), matcher.group(4), matcher.group(5)));
                 } catch (ParseException error) {
                     throw new RuntimeException(error);
