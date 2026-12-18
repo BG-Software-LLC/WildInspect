@@ -141,15 +141,15 @@ public final class CoreProtect {
                         NoDataResultLine.InteractionType interactionType = noDataResultLine.getInteractionType();
                         switch (interactionType) {
                             case PLAYER_INTERACTIONS:
-                                message.append("\n").append(Locale.NO_BLOCK_INTERACTIONS.getMessage());
+                                appendLine(message, Locale.NO_BLOCK_INTERACTIONS.getMessage());
                                 hasAnyData = true;
                                 break;
                             case BLOCK_DATA:
-                                message.append("\n").append(Locale.NO_BLOCK_DATA.getMessage());
+                                appendLine(message, Locale.NO_BLOCK_DATA.getMessage());
                                 hasAnyData = true;
                                 break;
                             case CONTAINER_TRANSACTIONS:
-                                message.append("\n").append(Locale.NO_CONTAINER_TRANSACTIONS.getMessage());
+                                appendLine(message, Locale.NO_CONTAINER_TRANSACTIONS.getMessage());
                                 hasAnyData = true;
                                 break;
                         }
@@ -157,7 +157,7 @@ public final class CoreProtect {
                     }
                     case HEADER: {
                         HeaderResultLine headerResultLine = (HeaderResultLine) line;
-                        message.append("\n").append(Locale.INSPECT_DATA_HEADER.getMessage(
+                        appendLine(message, Locale.INSPECT_DATA_HEADER.getMessage(
                                 headerResultLine.getX(), headerResultLine.getY(), headerResultLine.getZ()));
                         break;
                     }
@@ -172,7 +172,7 @@ public final class CoreProtect {
                             continue;
 
                         hasAnyData = true;
-                        message.append("\n").append(Locale.INSPECT_DATA_ROW.getMessage(
+                        appendLine(message, Locale.INSPECT_DATA_ROW.getMessage(
                                 dataResultLine.getTimeSinceAction(), dataResultLine.getPlayerName(),
                                 dataResultLine.getAction(), dataResultLine.getBlockAction()));
 
@@ -181,20 +181,28 @@ public final class CoreProtect {
                     case FOOTER: {
                         FooterResultLine footerResultLine = (FooterResultLine) line;
                         int pagesAmount = Math.min(maxPage - 1, plugin.getSettings().historyLimitPage);
-                        if (pagesAmount > 1 && page < maxPage)
+                        if (pagesAmount > 1 && page < maxPage && Locale.INSPECT_DATA_FOOTER.getMessage() != null)
                             hasAnyData = true;
 
-                        message.append("\n").append(Locale.INSPECT_DATA_FOOTER.getMessage(
+                        appendLine(message, Locale.INSPECT_DATA_FOOTER.getMessage(
                                 Math.max(footerResultLine.getPage(), 1), pagesAmount));
                         break;
                     }
                 }
             }
 
-            player.sendMessage(hasAnyData ? message.substring(1) : Locale.NO_BLOCK_DATA.getMessage());
+            if (!hasAnyData)
+                Locale.NO_BLOCK_DATA.send(player);
+            else if (message.length() > 0)
+                player.sendMessage(message.substring(1));
         } catch (SQLException ex) {
             ex.printStackTrace();
         }
+    }
+
+    private static void appendLine(StringBuilder message, String line) {
+        if (line != null)
+            message.append("\n").append(line);
     }
 
     private int getMaxPage(Statement statement, LookupType type, Player player, Block block, BlockState blockState) {
