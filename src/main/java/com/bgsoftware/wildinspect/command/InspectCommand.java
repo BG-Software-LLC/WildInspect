@@ -28,13 +28,13 @@ public final class InspectCommand implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerCommand(PlayerCommandPreprocessEvent e) {
+        String message = e.getMessage().trim().replaceAll(" +", " ");
         List<String> cmdLabels = plugin.getSettings().commands;
         String cmdLabel = null;
         for (String label : cmdLabels) {
-            if (e.getMessage().equalsIgnoreCase("/" + label) || e.getMessage().startsWith("/" + label + " ")) {
+            if ((message + " ").regionMatches(true, 0, "/" + label + " ", 0, label.length() + 2) &&
+                    (cmdLabel == null || label.length() > cmdLabel.length()))
                 cmdLabel = label;
-                break;
-            }
         }
 
         if (cmdLabel == null)
@@ -42,8 +42,8 @@ public final class InspectCommand implements Listener {
 
         e.setCancelled(true);
 
-        String label = e.getMessage().split(" ")[0];
-        String[] args = e.getMessage().replace(label + " ", "").split(" ");
+        // The first argument is the last word of the label, for labels of any length.
+        String[] args = message.substring(cmdLabel.lastIndexOf(' ') + 2).split(" ");
         Player pl = e.getPlayer();
 
         if (!plugin.getSettings().inspectPermission.isEmpty() && !
@@ -59,7 +59,7 @@ public final class InspectCommand implements Listener {
 
         if (args.length == 2) {
             if (!InspectPlayers.isInspectEnabled(pl) || !InspectPlayers.hasBlock(pl)) {
-                Locale.NO_BLOCK_SELECTED.send(pl, label + " " + args[0]);
+                Locale.NO_BLOCK_SELECTED.send(pl, "/" + cmdLabel);
                 return;
             }
 
