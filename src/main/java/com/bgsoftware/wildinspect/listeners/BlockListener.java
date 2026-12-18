@@ -24,10 +24,10 @@ public final class BlockListener implements Listener {
         if(!InspectPlayers.isInspectEnabled(e.getPlayer()))
             return;
 
+        e.setCancelled(true);
+
         if(isOffhand(e))
             return;
-
-        e.setCancelled(true);
 
         if(e.getAction() == Action.LEFT_CLICK_BLOCK) {
             plugin.getCoreProtect().performLookup(LookupType.BLOCK_LOOKUP, e.getPlayer(), e.getClickedBlock(), 1);
