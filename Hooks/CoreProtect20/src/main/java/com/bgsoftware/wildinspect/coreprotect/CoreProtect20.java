@@ -48,8 +48,8 @@ public class CoreProtect20 implements CoreProtectProvider {
                     ChatColor.GRAY + "(.*?)\\|" +
                     ChatColor.GRAY + "(.*?)</COMPONENT> " +
                     "(" + ChatColor.RED + "-|" + ChatColor.GREEN + "\\+|" + ChatColor.WHITE + "-) " +
-                    COREPROTECT_COLOR + "(.*?)" +
-                    ChatColor.WHITE + " (.*?) " +
+                    COREPROTECT_COLOR + "(?:" + ChatColor.STRIKETHROUGH + ")?(.*?)" +
+                    ChatColor.WHITE + "(" + ChatColor.STRIKETHROUGH + "|) (.*?) " +
                     COREPROTECT_COLOR + "(.*?)" +
                     ChatColor.WHITE);
     private final Pattern FOOTER_PATTERN =
@@ -105,7 +105,7 @@ public class CoreProtect20 implements CoreProtectProvider {
             } else if ((matcher = DATA_PATTERN.matcher(line)).find()) {
                 try {
                     parsedResults.add(new DataResultLine(DATE_FORMAT.get().parse(matcher.group(1)), matcher.group(2),
-                            matcher.group(4), matcher.group(5), matcher.group(6)));
+                            matcher.group(4), matcher.group(5) + matcher.group(6), matcher.group(7)));
                 } catch (ParseException error) {
                     throw new RuntimeException(error);
                 }
