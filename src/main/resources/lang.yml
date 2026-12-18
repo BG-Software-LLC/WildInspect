@@ -6,9 +6,7 @@
 ###################################################
 
 # Called when fails to follow a command's format usage.
-COMMAND_USAGE: |-
-  &cToo few arguments. &eUse like this:
-  &b/{0} &3{1}
+COMMAND_USAGE: '&cUsage: /{0} {1}'
 
 # Called when trying to insect a block in cooldown time.
 COOLDOWN: '&3WildInspect &f- Please wait {0} seconds.'
