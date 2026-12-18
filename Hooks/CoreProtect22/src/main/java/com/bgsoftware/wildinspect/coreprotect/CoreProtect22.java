@@ -82,6 +82,8 @@ public class CoreProtect22 implements CoreProtectProvider {
     @Override
     public List<LookupResultLine> performChestLookup(Statement statement, Player player, Block block, int page) {
         String results = String.join("\n", ChestTransactionLookup.performLookup(null, statement, block.getLocation(), player, page, 7, false));
+        // Items with metadata have a tooltip, which may contain line breaks. Only the name of the item is kept.
+        results = results.replaceAll("(?s)(?<!\n)<COMPONENT>POPUP\\|.*?\\|(" + COREPROTECT_COLOR + "[^|]*?)</COMPONENT>", "$1");
         return parseResults(results);
     }
 
