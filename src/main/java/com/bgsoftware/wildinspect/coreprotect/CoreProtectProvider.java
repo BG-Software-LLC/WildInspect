@@ -1,6 +1,7 @@
 package com.bgsoftware.wildinspect.coreprotect;
 
 import com.bgsoftware.wildinspect.coreprotect.lookup.LookupResultLine;
+import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
@@ -19,6 +20,6 @@ public interface CoreProtectProvider {
 
     List<LookupResultLine> performBlockLookup(Statement statement, Player player, BlockState blockState, int page);
 
-    List<LookupResultLine> performChestLookup(Statement statement, Player player, Block block, int page);
+    List<LookupResultLine> performChestLookup(Statement statement, Player player, Location location, int page);
 
 }

@@ -12,9 +12,13 @@ import com.bgsoftware.wildinspect.scheduler.Scheduler;
 import com.bgsoftware.wildinspect.utils.InspectPlayers;
 import com.bgsoftware.wildinspect.utils.StringUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -76,6 +80,7 @@ public final class CoreProtect {
         }
 
         BlockState blockState = block.getState();
+        Location containerLocation = getContainerLocation(blockState);
 
         List<String> operators = new ArrayList<>();
         Bukkit.getServer().getOperators().forEach(operator -> operators.add(operator.getName()));
@@ -83,11 +88,12 @@ public final class CoreProtect {
         long startTime = System.currentTimeMillis();
 
         Scheduler.runTaskAsync(() ->
-                performDatabaseLookup(type, player, block, blockState, page, operators, startTime));
+                performDatabaseLookup(type, player, block, blockState, containerLocation, page, operators, startTime));
     }
 
-    private void performDatabaseLookup(LookupType type, Player player, Block block, BlockState blockState, int page,
-                                       List<String> ignoredPlayers, long startTime) {
+    private void performDatabaseLookup(LookupType type, Player player, Block block, BlockState blockState,
+                                       Location containerLocation, int page, List<String> ignoredPlayers,
+                                       long startTime) {
         try (Connection connection = this.coreProtectProvider.getConnection()) {
             if (connection == null) {
                 // Only one lookup of a player can wait for a connection.
@@ -95,7 +101,7 @@ public final class CoreProtect {
                 if ((waitingLookup == null || waitingLookup == startTime) &&
                         System.currentTimeMillis() - startTime < CONNECTION_TIMEOUT) {
                     Scheduler.runTaskAsync(() -> performDatabaseLookup(
-                            type, player, block, blockState, page, ignoredPlayers, startTime), 20L);
+                            type, player, block, blockState, containerLocation, page, ignoredPlayers, startTime), 20L);
                 } else {
                     waitingLookups.remove(player.getUniqueId(), startTime);
                     Locale.DATABASE_BUSY.send(player);
@@ -109,7 +115,7 @@ public final class CoreProtect {
             int maxPage;
 
             try (Statement statement = connection.createStatement()) {
-                maxPage = getMaxPage(statement, type, player, block, blockState);
+                maxPage = getMaxPage(statement, type, player, block, blockState, containerLocation);
 
                 if (page > 1 && maxPage <= page) {
                     Locale.LIMIT_REACH.send(player);
@@ -124,7 +130,7 @@ public final class CoreProtect {
                         resultLines = this.coreProtectProvider.performBlockLookup(statement, player, blockState, page);
                         break;
                     case CHEST_TRANSACTIONS:
-                        resultLines = this.coreProtectProvider.performChestLookup(statement, player, block, page);
+                        resultLines = this.coreProtectProvider.performChestLookup(statement, player, containerLocation, page);
                         break;
                     default:
                         return;
@@ -205,7 +211,8 @@ public final class CoreProtect {
             message.append("\n").append(line);
     }
 
-    private int getMaxPage(Statement statement, LookupType type, Player player, Block block, BlockState blockState) {
+    private int getMaxPage(Statement statement, LookupType type, Player player, Block block, BlockState blockState,
+                           Location containerLocation) {
         List<LookupResultLine> resultLines;
 
         int lastPage = 0;
@@ -222,7 +229,7 @@ public final class CoreProtect {
                     resultLines = this.coreProtectProvider.performBlockLookup(statement, player, blockState, page);
                     break;
                 case CHEST_TRANSACTIONS:
-                    resultLines = this.coreProtectProvider.performChestLookup(statement, player, block, page);
+                    resultLines = this.coreProtectProvider.performChestLookup(statement, player, containerLocation, page);
                     break;
                 default:
                     return 0;
@@ -255,6 +262,17 @@ public final class CoreProtect {
         }
 
         return lastPage + 1;
+    }
+
+    private static Location getContainerLocation(BlockState blockState) {
+        if (blockState instanceof Chest) {
+            InventoryHolder inventoryHolder = ((Chest) blockState).getInventory().getHolder();
+            // The center of both halves, where CoreProtect logs the transactions of double chests.
+            if (inventoryHolder instanceof DoubleChest)
+                return ((DoubleChest) inventoryHolder).getLocation();
+        }
+
+        return blockState.getLocation();
     }
 
     private static CoreProtectProvider loadCoreProtectProvider() {

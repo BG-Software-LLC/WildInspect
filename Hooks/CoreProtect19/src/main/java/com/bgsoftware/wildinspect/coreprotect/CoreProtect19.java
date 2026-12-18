@@ -9,6 +9,7 @@ import net.coreprotect.database.Database;
 import net.coreprotect.database.Lookup;
 import net.coreprotect.database.lookup.BlockLookup;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
@@ -66,8 +67,8 @@ public class CoreProtect19 implements CoreProtectProvider {
     }
 
     @Override
-    public List<LookupResultLine> performChestLookup(Statement statement, Player player, Block block, int page) {
-        String results = Lookup.chestTransactions(null, statement, block.getLocation(), player, page, 7, false);
+    public List<LookupResultLine> performChestLookup(Statement statement, Player player, Location location, int page) {
+        String results = Lookup.chestTransactions(null, statement, location, player, page, 7, false);
         return parseResults(results);
     }
 
