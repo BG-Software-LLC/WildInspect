@@ -181,18 +181,21 @@ public final class CoreProtect {
     private int getMaxPage(Statement statement, LookupType type, Player player, Block block, BlockState blockState) {
         List<LookupResultLine> resultLines;
 
-        int maxPage = 1;
+        int lastPage = 0;
+        int pagesLimit = plugin.getSettings().historyLimitPage;
+        int page = 1;
 
-        while (true) {
+        // Rows are sorted from newest to oldest, so pages with data never come after a page without any.
+        while (lastPage < pagesLimit) {
             switch (type) {
                 case INTERACTION_LOOKUP:
-                    resultLines = this.coreProtectProvider.performInteractLookup(statement, player, block, maxPage);
+                    resultLines = this.coreProtectProvider.performInteractLookup(statement, player, block, page);
                     break;
                 case BLOCK_LOOKUP:
-                    resultLines = this.coreProtectProvider.performBlockLookup(statement, player, blockState, maxPage);
+                    resultLines = this.coreProtectProvider.performBlockLookup(statement, player, blockState, page);
                     break;
                 case CHEST_TRANSACTIONS:
-                    resultLines = this.coreProtectProvider.performChestLookup(statement, player, block, maxPage);
+                    resultLines = this.coreProtectProvider.performChestLookup(statement, player, block, page);
                     break;
                 default:
                     return 0;
@@ -214,12 +217,17 @@ public final class CoreProtect {
                 }
             }
 
-            if (!hasAnyData) {
-                return maxPage;
+            if (hasAnyData) {
+                lastPage = page;
+            } else {
+                pagesLimit = page - 1;
             }
 
-            maxPage++;
+            // Doubles the page until the first empty one, and then searches between the two.
+            page = lastPage + Math.min(lastPage, (pagesLimit - lastPage + 1) / 2);
         }
+
+        return lastPage + 1;
     }
 
     private static CoreProtectProvider loadCoreProtectProvider() {
