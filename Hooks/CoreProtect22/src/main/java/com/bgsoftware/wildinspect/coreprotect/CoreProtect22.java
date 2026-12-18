@@ -53,7 +53,7 @@ public class CoreProtect22 implements CoreProtectProvider {
                     COREPROTECT_COLOR + "(.*?)" +
                     ChatColor.WHITE);
     private final Pattern FOOTER_PATTERN =
-            Pattern.compile(Phrase.build(Phrase.LOOKUP_PAGE, ChatColor.WHITE + "(.*?)/(.*?)"));
+            Pattern.compile("^(?=.*<COMPONENT>COMMAND\\|/).*?" + Phrase.build(Phrase.LOOKUP_PAGE, ChatColor.WHITE + "(.*?)/(.*?)"));
 
     private final Map<String, NoDataResultLine.InteractionType> interactionTypeMap = new HashMap<>();
 
@@ -90,14 +90,15 @@ public class CoreProtect22 implements CoreProtectProvider {
 
         Matcher matcher;
         for (String line : results.split("\n")) {
-            if (NO_DATA_PATTERN.matcher(line).find()) {
+            // Only the first line can be a header or a no-data line, the next ones may contain names of items.
+            if (parsedResults.isEmpty() && NO_DATA_PATTERN.matcher(line).find()) {
                 parsedResults.add(new NoDataResultLine(NoDataResultLine.InteractionType.BLOCK_DATA));
-            } else if ((matcher = NO_DATA_LOCATION_PATTERN.matcher(line)).find()) {
+            } else if (parsedResults.isEmpty() && (matcher = NO_DATA_LOCATION_PATTERN.matcher(line)).find()) {
                 NoDataResultLine.InteractionType interactionType = this.interactionTypeMap.get(matcher.group(1));
                 if (interactionType == null)
                     throw new IllegalArgumentException("Cannot find interaction type " + matcher.group(1));
                 parsedResults.add(new NoDataResultLine(interactionType));
-            } else if ((matcher = HEADER_PATTERN.matcher(line)).find()) {
+            } else if (parsedResults.isEmpty() && (matcher = HEADER_PATTERN.matcher(line)).find()) {
                 int x = Integer.parseInt(matcher.group(1));
                 int y = Integer.parseInt(matcher.group(2));
                 int z = Integer.parseInt(matcher.group(3));
