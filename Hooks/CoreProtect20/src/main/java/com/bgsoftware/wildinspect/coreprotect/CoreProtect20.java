@@ -39,9 +39,10 @@ public class CoreProtect20 implements CoreProtectProvider {
     private static final Pattern SELECTOR_PATTERN = Pattern.compile("\\{(.*\\|.*)}");
 
     private final Pattern NO_DATA_PATTERN = Pattern.compile(
-            Phrase.build(Phrase.NO_DATA, "(.*?)"));
+            Pattern.quote(Phrase.build(Phrase.NO_DATA, "{0}")).replace("{0}", "\\E(.*?)\\Q"));
     private final Pattern NO_DATA_LOCATION_PATTERN = Pattern.compile(
-            SELECTOR_PATTERN.matcher(Phrase.NO_DATA_LOCATION.getTranslatedPhrase()).replaceAll("(.*?)"));
+            SELECTOR_PATTERN.matcher(Pattern.quote(Phrase.NO_DATA_LOCATION.getTranslatedPhrase()))
+                    .replaceAll("\\\\E(.*?)\\\\Q"));
     private final Pattern HEADER_PATTERN = Pattern.compile(
             ChatColor.GRAY + "\\(x(.*?)/y(.*?)/z(.*?)\\)");
     private final Pattern DATA_PATTERN = Pattern.compile(
@@ -54,7 +55,8 @@ public class CoreProtect20 implements CoreProtectProvider {
                     COREPROTECT_COLOR + "(.*?)" +
                     ChatColor.WHITE);
     private final Pattern FOOTER_PATTERN =
-            Pattern.compile(Phrase.build(Phrase.LOOKUP_PAGE, ChatColor.WHITE + "(.*?)/(.*?)"));
+            Pattern.compile(Pattern.quote(Phrase.build(Phrase.LOOKUP_PAGE, "{0}"))
+                    .replace("{0}", "\\E" + ChatColor.WHITE + "(\\d+)/\\d+\\Q"));
 
     private final Map<String, NoDataResultLine.InteractionType> interactionTypeMap = new HashMap<>();
 
@@ -94,10 +96,10 @@ public class CoreProtect20 implements CoreProtectProvider {
             if (NO_DATA_PATTERN.matcher(line).find()) {
                 parsedResults.add(new NoDataResultLine(NoDataResultLine.InteractionType.BLOCK_DATA));
             } else if ((matcher = NO_DATA_LOCATION_PATTERN.matcher(line)).find()) {
-                NoDataResultLine.InteractionType interactionType = this.interactionTypeMap.get(matcher.group(1));
-                if (interactionType == null)
-                    throw new IllegalArgumentException("Cannot find interaction type " + matcher.group(1));
-                parsedResults.add(new NoDataResultLine(interactionType));
+                NoDataResultLine.InteractionType interactionType = matcher.groupCount() == 0 ? null :
+                        this.interactionTypeMap.get(matcher.group(1));
+                if (interactionType != null)
+                    parsedResults.add(new NoDataResultLine(interactionType));
             } else if ((matcher = HEADER_PATTERN.matcher(line)).find()) {
                 int x = Integer.parseInt(matcher.group(1));
                 int y = Integer.parseInt(matcher.group(2));
