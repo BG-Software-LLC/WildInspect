@@ -92,7 +92,7 @@ public final class CoreProtect {
             try (Statement statement = connection.createStatement()) {
                 maxPage = getMaxPage(statement, type, player, block, blockState);
 
-                if (maxPage < page) {
+                if (page > 1 && maxPage <= page) {
                     Locale.LIMIT_REACH.send(player);
                     return;
                 }
